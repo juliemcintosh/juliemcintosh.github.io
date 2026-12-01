@@ -180,7 +180,7 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .page-line { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 0; pointer-events: none; overflow: visible; display: none; }
 .page-line.is-placed { display: block; }
 /* Storytelling's line keeps its drawn shape: a fixed-shape drawing in the top-right corner */
-.page-line--corner { left: auto; right: 0; width: 31%; height: auto; aspect-ratio: 620 / 830; }
+.page-line--corner { left: auto; right: 0; height: auto; } /* width and shape come from each line (build.js) */
 .page-line path { fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; opacity: .65; animation: dots-drift .533s linear infinite; }
 .page { max-width: 1120px; margin: 0 auto; padding: clamp(28px, 5vw, 64px) 0 0; }
 

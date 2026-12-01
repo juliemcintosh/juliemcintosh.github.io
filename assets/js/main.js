@@ -355,15 +355,30 @@
 
   /* Dotted lines across the top of the chapter and About pages: sized to the page, then dotted in */
   const pageLines = [...document.querySelectorAll('.page-line')];
+  /* a line marked data-avoid-text must keep clear of every word on the page: true when any point of it comes
+     within 12px of text or a form field (then the line is hidden at that window size, as on phones) */
+  const touchesText = (svg) => {
+    const path = svg.querySelector('path.page-line__path'), m = path && path.getScreenCTM(); if (!m) return false;
+    const L = path.getTotalLength(), pad = 12, rects = [];
+    const walk = document.createTreeWalker(document.querySelector('.main'), NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    for (let n; (n = walk.nextNode());) { const r = document.createRange(); r.selectNodeContents(n); for (const b of r.getClientRects()) if (b.width > 1) rects.push(b); }
+    document.querySelectorAll('.main input:not([type=hidden]):not([name=_gotcha]), .main textarea, .main button').forEach((el) => rects.push(el.getBoundingClientRect()));
+    for (let i = 0; i <= 600; i++) {
+      const p = path.getPointAtLength(L * i / 600), x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
+      if (rects.some((b) => x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad)) return true;
+    }
+    return false;
+  };
   const placePageLines = () => pageLines.forEach((svg) => {
     if (matchMedia('(max-width: 680px)').matches) { svg.classList.remove('is-placed'); return; }
-    if (svg.classList.contains('page-line--corner')) { svg.classList.add('is-placed'); return; }
+    if (svg.classList.contains('page-line--corner')) { svg.classList.add('is-placed'); if (svg.hasAttribute('data-avoid-text') && touchesText(svg)) svg.classList.remove('is-placed'); return; }
     const anchor = document.querySelector(svg.dataset.anchor), shell = svg.parentElement;
     if (!anchor) { svg.classList.remove('is-placed'); return; }
     const a = anchor.getBoundingClientRect(), s = shell.getBoundingClientRect(), edge = svg.dataset.edge === 'top' ? a.top : a.bottom;
     svg.style.height = `${Math.max(200, (edge - s.top) * parseFloat(svg.dataset.ratio))}px`; svg.classList.add('is-placed');
   });
-  placePageLines(); addEventListener('resize', placePageLines); addEventListener('load', placePageLines);
+  let placeQueued = 0; const queuePlace = () => { if (!placeQueued) placeQueued = requestAnimationFrame(() => { placeQueued = 0; placePageLines(); }); };
+  placePageLines(); addEventListener('resize', queuePlace); addEventListener('load', placePageLines); if (document.fonts) document.fonts.ready.then(placePageLines);
   if (!reduce) pageLines.forEach((svg) => svg.querySelectorAll('path').forEach((p, n) => dotIn(p, svg.classList.contains('page-line--corner') ? Math.min(6000, Math.max(1800, p.getTotalLength() * 2.2)) : (n ? 1800 : 3200), n ? 600 : 0)()));
 
   /* Pool map on the home page, in the same style as the doors path: the dotted outline and the cut
@@ -432,6 +447,7 @@
       raf = 0;
       if (!started || !visible) { last = 0; return; }
       if (!table) build();
+      if (!table) dot.style.opacity = 0; /* its line is hidden at this window size */
       if (table) {
         elapsed += last ? Math.min(0.25, (now - last) / 1000) : 0;
         const run = total / speed, t = elapsed % (run + rest);
