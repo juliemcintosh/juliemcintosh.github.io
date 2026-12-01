@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=f6d3bff5">
-<script src="assets/js/main.js?v=e6403d18" defer></script>
+<script src="assets/js/main.js?v=2dd4b329" defer></script>
 
 </head>
 <body>
@@ -50,7 +50,7 @@
   <p class="lead reveal">If you’re interested in collaborating, commissioning work, or inviting me to speak, you’re very welcome to reach out. I’m especially glad to hear from people working on public space, play, community engagement, and story-driven experiences.</p>
 </header>
 <div class="contact-grid" style="margin-top:48px">
-  <form class="form reveal" id="contact-form" data-endpoint="">
+  <form class="form reveal" id="contact-form" data-endpoint="https://formspree.io/f/xgakgowy">
     <fieldset class="radio-row">
       <legend>What’s this about?</legend>
       <input type="radio" name="kind" id="k0" value="Collaboration" checked><label for="k0">Collaboration</label><input type="radio" name="kind" id="k1" value="Commission"><label for="k1">Commission</label><input type="radio" name="kind" id="k2" value="Speaking"><label for="k2">Speaking</label><input type="radio" name="kind" id="k3" value="Something else"><label for="k3">Something else</label>
@@ -59,7 +59,7 @@
     <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
     <div class="field"><label for="org">Organization <span class="muted">(optional)</span></label><input id="org" name="org" autocomplete="organization"></div>
     <div class="field"><label for="message">Message</label><textarea id="message" name="message" required placeholder="A little about the project, place, or people involved…"></textarea></div>
-    <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+    <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
     <div><button class="btn" type="submit">Send <span class="arrow">→</span></button></div>
     <p class="form-status" role="status" aria-live="polite"></p>
   </form>

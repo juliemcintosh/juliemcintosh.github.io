@@ -556,15 +556,20 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const data = new FormData(form);
-      if (data.get('website')) return; // honeypot
+      if (data.get('_gotcha')) return; // honeypot (Formspree also filters it)
       const endpoint = form.dataset.endpoint;
       if (!endpoint) { status.textContent = 'This form isn’t connected yet, so your message wasn’t sent.'; return; }
+      /* the email Julie receives: a clear subject, and Formspree uses the sender's email field as the reply-to address */
+      data.set('_subject', `Website message: ${data.get('kind') || 'Contact'} from ${data.get('name') || 'a visitor'}`);
+      const button = form.querySelector('button[type=submit]');
+      if (button) button.disabled = true;
       status.textContent = 'Sending…';
       try {
         const r = await fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-        if (!r.ok) throw new Error();
+        if (!r.ok) { let msg = ''; try { const j = await r.json(); msg = (j.errors || []).map((x) => x.message).join(' '); } catch {} throw new Error(msg); }
         form.reset(); status.textContent = 'Thank you. Your note is on its way, and Julie will reply soon.';
-      } catch { status.textContent = 'That didn’t send. Please try again in a little while.'; }
+      } catch (err) { status.textContent = err.message ? `That didn’t send: ${err.message}` : 'That didn’t send. Please try again in a little while.'; }
+      finally { if (button) button.disabled = false; }
     });
   }
 })();
