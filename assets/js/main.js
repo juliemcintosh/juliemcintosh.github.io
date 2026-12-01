@@ -376,6 +376,7 @@
     if (!anchor) { svg.classList.remove('is-placed'); return; }
     const a = anchor.getBoundingClientRect(), s = shell.getBoundingClientRect(), edge = svg.dataset.edge === 'top' ? a.top : a.bottom;
     svg.style.height = `${Math.max(200, (edge - s.top) * parseFloat(svg.dataset.ratio))}px`; svg.classList.add('is-placed');
+    if (svg.hasAttribute('data-avoid-text') && touchesText(svg)) svg.classList.remove('is-placed');
   });
   let placeQueued = 0; const queuePlace = () => { if (!placeQueued) placeQueued = requestAnimationFrame(() => { placeQueued = 0; placePageLines(); }); };
   placePageLines(); addEventListener('resize', queuePlace); addEventListener('load', placePageLines); if (document.fonts) document.fonts.ready.then(placePageLines);
@@ -564,6 +565,39 @@
       if (e.key === 'ArrowLeft') step(-1);
     });
   }
+
+  /* Quote box rings: the box's rounded outline goes into the rings' clip (inside part) and mask (outside part),
+     kept in step with the box's size, so the colour changes exactly at its edge. The rings never cross words:
+     on narrower boxes they slide right until the outer ring clears the quote, and a ring whose outside part would
+     touch nearby words or buttons stops at the box edge at that width (as the rings looked before 12-01). */
+  document.querySelectorAll('.quote-panel').forEach((panel) => {
+    const svg = panel.querySelector('.quote-panel__rings'); if (!svg || !svg.querySelector('.qp-box')) return;
+    const rectsIn = (root, box, pad) => { const out = []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) }); for (let n; (n = w.nextNode());) { const rg = document.createRange(); rg.selectNodeContents(n); for (const b of rg.getClientRects()) if (b.width > 1 && b.right > box.left - pad && b.left < box.right + pad && b.bottom > box.top - pad && b.top < box.bottom + pad) out.push(b); } return out; };
+    const fit = () => {
+      svg.style.right = ''; svg.querySelectorAll('.qp-rings--out circle').forEach((c) => { c.style.display = ''; });
+      const p = panel.getBoundingClientRect(); let s = svg.getBoundingClientRect(); if (!s.width) return;
+      if (innerWidth > 680) {
+        const k0 = s.width / 440, words = rectsIn(panel, p, 0), right = words.length ? Math.max(...words.map((b) => b.right)) : p.left;
+        const shift = Math.min(260 * k0 / (440 / 440), Math.max(0, right + 14 - (s.left + (220 - 202) * k0)));
+        if (shift > 0) { svg.style.right = (parseFloat(getComputedStyle(svg).right) - shift) + 'px'; s = svg.getBoundingClientRect(); }
+      }
+      const k = 440 / s.width, r = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0;
+      svg.querySelectorAll('.qp-box').forEach((b) => { b.setAttribute('x', (p.left - s.left) * k); b.setAttribute('y', (p.top - s.top) * k); b.setAttribute('width', p.width * k); b.setAttribute('height', p.height * k); b.setAttribute('rx', r * k); });
+      const pad = 8, near = rectsIn(document.querySelector('.main') || document.body, s, pad).concat([...document.querySelectorAll('.main .btn')].map((e) => e.getBoundingClientRect()));
+      const inBox = (x, y) => { if (x < p.left || x > p.right || y < p.top || y > p.bottom) return false; const cx = Math.min(Math.max(x, p.left + r), p.right - r), cy = Math.min(Math.max(y, p.top + r), p.bottom - r); return Math.hypot(x - cx, y - cy) <= r; };
+      const m = svg.getScreenCTM(); if (!m) return;
+      svg.querySelectorAll('.qp-rings--out circle').forEach((c) => {
+        const R = +c.getAttribute('r');
+        for (let a = 0; a < 360; a += 2) {
+          const ux = 220 + R * Math.cos(a * Math.PI / 180), uy = 220 + R * Math.sin(a * Math.PI / 180), x = m.a * ux + m.c * uy + m.e, y = m.b * ux + m.d * uy + m.f;
+          if (inBox(x, y)) continue;
+          if (near.some((b) => x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad)) { c.style.display = 'none'; break; }
+        }
+      });
+    };
+    let queued = 0; const queue = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; fit(); }); };
+    fit(); new ResizeObserver(queue).observe(panel); addEventListener('resize', queue); if (document.fonts) document.fonts.ready.then(fit);
+  });
 
   /* Contact form: posts to the form service set in build.js. The site's code never holds an email address. */
   const form = document.querySelector('#contact-form');
