@@ -100,13 +100,14 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 
 /* ───────── Shell ───────── */
 .shell {
+  position: relative;
   display: grid;
   grid-template-columns: var(--side-w) minmax(0, 1fr);
   gap: 0;
   min-height: 100vh;
 }
 .sidebar {
-  position: sticky; top: 0;
+  position: sticky; top: 0; z-index: 2;
   height: 100vh;
   padding: 16px 0 16px 16px;
 }
@@ -174,7 +175,13 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .topbar { display: none; }
 .scrim { display: none; }
 
-.main { min-width: 0; padding: 16px var(--gutter) 0; overflow-x: clip; }
+.main { position: relative; z-index: 1; min-width: 0; padding: 16px var(--gutter) 0; overflow-x: clip; }
+/* dotted line across the top of the chapter and About pages, behind the menu and the content (placed by main.js) */
+.page-line { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 0; pointer-events: none; overflow: visible; display: none; }
+.page-line.is-placed { display: block; }
+/* Storytelling's line keeps its drawn shape: a fixed-shape drawing in the top-right corner */
+.page-line--corner { left: auto; right: 0; width: 31%; height: auto; aspect-ratio: 620 / 830; }
+.page-line path { fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; opacity: .65; animation: dots-drift .533s linear infinite; }
 .page { max-width: 1120px; margin: 0 auto; padding: clamp(28px, 5vw, 64px) 0 0; }
 
 /* ───────── Type helpers ───────── */
@@ -246,6 +253,20 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 32px; align-items: end; margin-top: clamp(36px, 5vw, 64px); }
 .intro h1 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1.16; }
 .intro .aside-note { text-align: right; padding-bottom: 8px; }
+/* Watercolour red dot above the intro line (location A). --dot is the painted disc's width: 4x the
+   diagram's red centre, set by main.js; the SVG is 1.5x wider so the wobbly edge is never clipped. */
+.wc-dot { --dot: 44px; display: block; width: calc(var(--dot) * 1.5); height: calc(var(--dot) * 1.5); margin: 0 calc(var(--dot) * -0.25) 2px auto; }
+.wc-dot svg, .wc-dot-fly svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wc-dot-fly { position: absolute; left: 0; top: 0; z-index: 30; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+/* A red dot glides along the doors line and the Selected work line, behind the doors and the cards */
+.line-rider { position: absolute; left: 0; top: 0; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--red); z-index: 0; pointer-events: none; opacity: 0; will-change: transform; }
+/* Smooth dotted line behind the three Selected work cards (placed by main.js over the card images) */
+.cards--3 { position: relative; }
+.cards--3 > .card { position: relative; z-index: 1; }
+.work-path { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; pointer-events: none; overflow: visible; display: none; }
+.work-path.is-placed { display: block; }
+.work-path path { fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; opacity: .65; }
+.work-path .work-path__line { animation: dots-drift .533s linear infinite; }
 
 /* ───────── Three doors + map path ───────── */
 .doors { position: relative; margin-top: clamp(56px, 7vw, 96px); }
@@ -274,10 +295,10 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .door:hover .arrow-mark, .card:hover .arrow-mark, .list-link:hover .arrow-mark { transform: translateX(5px); }
 .map-path { position: absolute; inset: -6% -2% auto; width: 104%; height: 60%; z-index: 0; pointer-events: none; overflow: visible; }
 /* dotted lines match the rings in the quote box: 1px strokes, 3px dashes, 7px gaps, measured on screen */
-.map-path path { fill: none; stroke: var(--plum); stroke-width: 1; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; opacity: .65; }
+.map-path path { fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; opacity: .65; }
 /* the dots drift slowly along the line, at the speed of the quote box rings (about 12px a second) */
 @keyframes dots-drift { to { stroke-dashoffset: -10; } }
-.map-path .map-path__line { animation: dots-drift .8s linear infinite; }
+.map-path .map-path__line { animation: dots-drift .533s linear infinite; }
 .map-path .bead { fill: var(--red); opacity: 0; transform-box: fill-box; transform-origin: center; }
 
 /* ───────── Panels & sections ───────── */
@@ -298,8 +319,9 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 
 /* Bead divider */
 .beads { display: flex; gap: 9px; justify-content: center; margin: clamp(56px, 8vw, 96px) 0 0; }
-.beads i { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--accent)); display: block; transform: scale(0); transition: transform .5s var(--ease); }
-.beads.is-in i { transform: scale(1); }
+/* the bead row only fades in, over 1.5 seconds (Julie's request) */
+.beads i { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--accent)); display: block; opacity: 0; transition: opacity 1.5s ease; }
+.beads.is-in i { opacity: 1; }
 
 /* ───────── Cards ───────── */
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(22px, 3vw, 40px) clamp(20px, 3vw, 36px); }
@@ -366,7 +388,9 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .cover img, .cover video { width: 100%; max-height: 78vh; object-fit: cover; }
 /* --cover-shift moves the picture sideways inside its frame; keep it within (zoom - 1) / 2 so no gap shows */
 .cover img { transform: translateX(var(--cover-shift, 0)) scale(var(--cover-zoom, 1)); }
-.cover--contain img { object-fit: contain; background: var(--paper); }
+/* a tablet mock-up with see-through corners sits straight on the page (Tall Tales) */
+.cover--contain { background: none; border-radius: 0; }
+.cover--contain img { object-fit: contain; background: none; }
 
 .block { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); margin-top: clamp(56px, 7vw, 96px); }
 .block > h2 { font-size: clamp(24px, 2.4vw, 30px); position: sticky; top: 32px; align-self: start; }
@@ -380,6 +404,7 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .fig img, .fig video { border-radius: var(--r-img-md); width: 100%; background: var(--panel); }
 .fig figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
 .fig--paper img { background: #fff; }
+.fig--bare img { background: none; border-radius: 0; }
 .figs { display: grid; gap: clamp(14px, 2vw, 24px); margin-top: clamp(28px, 4vw, 44px); }
 .figs--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .figs--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -510,9 +535,20 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .cv li { padding: 10px 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 680px) { .cv { grid-template-columns: 1fr; } }
 .portrait { border-radius: var(--r-img-lg); overflow: hidden; position: sticky; top: 32px; }
-/* About portrait: dashed plum frame, the look Julie liked from the cropping tool */
-.about-grid--portrait .portrait { outline: 3px dashed var(--plum); outline-offset: 4px; }
+/* About portrait: no frame on larger screens; on phones, a frame in the site's dotted-line style (no red dot).
+   The figure no longer clips, so the frame can sit just outside the photo; the photo keeps its rounded corners. */
+.about-grid--portrait .portrait { overflow: visible; }
+.about-grid--portrait .portrait img { border-radius: var(--r-img-lg); }
+.portrait__dots { display: none; position: absolute; left: -7px; top: -7px; width: calc(100% + 14px); max-width: none; height: calc(100% + 14px); pointer-events: none; overflow: visible; }
+.portrait__dots rect { fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-dasharray: 3 7; opacity: .65; animation: dots-drift .533s linear infinite; }
+@media (max-width: 680px) { .about-grid--portrait .portrait { position: relative; } .about-grid--portrait .portrait__dots { display: block; } }
 .portrait img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; }
+/* home "How I work": the speaking photo sits above the four strength cards */
+.how-photo { margin: 0 0 14px; }
+.how-photo img { border-radius: var(--r-md); width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+/* About "How she works": three across on large screens, two on tablets, one on phones */
+.principles.principles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 960px) { .principles.principles--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .principle { background: var(--paper); border-radius: var(--r-md); padding: 22px 24px; }
 .principle h3 { font-size: 21px; margin-bottom: 6px; }
@@ -545,8 +581,22 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 @keyframes drift { from { transform: scale(1.05) rotate(0deg); } to { transform: scale(1.18) rotate(4deg); } }
 
 /* Footer */
-.footer { margin-top: clamp(72px, 10vw, 140px); padding: 28px 0 36px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; font-size: 14px; color: var(--muted); max-width: 1120px; margin-left: auto; margin-right: auto; }
+/* footer rule: a still dotted line in the same dot size and spacing as the site's dotted lines */
+.footer { margin-top: clamp(72px, 10vw, 140px); padding: 28px 0 36px; background: linear-gradient(to right, rgba(122, 51, 72, .65) 3px, transparent 3px) 0 0 / 10px 1.5px repeat-x; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; font-size: 14px; color: var(--muted); max-width: 1120px; margin-left: auto; margin-right: auto; }
 .footer a { text-decoration: none; }
+/* Instagram and LinkedIn icons beside "Get in touch" */
+.footer__links { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 .35em; }
+.footer .social { display: inline-flex; width: 18px; height: 18px; margin-left: .45em; color: var(--muted); transition: color .25s, transform .25s var(--ease); }
+.footer .social + .social { margin-left: .2em; }
+.footer .social svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.footer .social .dot { fill: currentColor; stroke: none; }
+.footer .social:hover { color: var(--accent-deep); transform: translateY(-1px); }
+/* larger pair under the About bio */
+.social-row { display: flex; gap: 14px; margin-top: 28px; }
+.social-big { display: inline-flex; width: 38px; height: 38px; color: var(--plum); transition: color .25s, transform .25s var(--ease); }
+.social-big svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.social-big .dot { fill: currentColor; stroke: none; }
+.social-big:hover { color: var(--accent-deep); transform: translateY(-2px); }
 .footer a:hover { color: var(--accent-deep); }
 
 /* Lightbox */
@@ -585,7 +635,7 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .pools__ink.i2 { stroke: var(--green); }
 .pools__ink.i3 { stroke: var(--lilac); }
 /* same dotted line as the home doors path (.map-path) */
-.pools__cuts path { fill: none; stroke: var(--plum); stroke-width: 1; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; opacity: .65; animation: dots-drift .8s linear infinite; }
+.pools__cuts path { fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; opacity: .65; animation: dots-drift .533s linear infinite; }
 .pools text { text-anchor: middle; fill: var(--ink); font-family: var(--sans); }
 .pools__name text { font-family: var(--head); font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
 .pools__word text { font-size: 19.5px; }
@@ -688,6 +738,7 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
   .portrait { position: static; max-width: 520px; }
   .intro { grid-template-columns: 1fr; gap: 12px; }
   .intro .aside-note { text-align: left; }
+  .intro .wc-dot { margin: 0 0 2px calc(var(--dot) * -0.25); }
 }
 @media (max-width: 680px) {
   body { font-size: 16px; }
@@ -696,7 +747,7 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
   .door:nth-child(n) { margin-top: 0; }
   .door__head { margin-top: 0; }
   .map-path { display: none; }
-  .cards, .cards--3, .principles, .traits { grid-template-columns: 1fr; }
+  .cards, .cards--3, .principles, .principles.principles--3, .traits { grid-template-columns: 1fr; }
   .figs--3, .figs--4, .figs--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reel { aspect-ratio: 4 / 5; }
   .reel__dots { display: none; }

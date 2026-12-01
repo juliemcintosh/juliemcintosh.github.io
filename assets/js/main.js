@@ -272,11 +272,8 @@
     io.observe(el);
   });
 
-  /* Bead dividers pop in one by one */
-  document.querySelectorAll('.beads').forEach((row) => {
-    [...row.children].forEach((b, i) => { b.style.transitionDelay = `${i * 70}ms`; });
-    io.observe(row);
-  });
+  /* Bead dividers fade in together (style.css) */
+  document.querySelectorAll('.beads').forEach((row) => io.observe(row));
 
   /* Hero reel */
   const reel = document.querySelector('.reel');
@@ -337,45 +334,135 @@
       .finished.then(() => { path.removeAttribute('mask'); mask.remove(); });
   };
 
-  /* Map path on the home doors: dots in, then beads appear along it */
+  /* Map path on the home doors: dots in when the doors come into view */
   const map = document.querySelector('.map-path');
-  if (map) {
-    const path = map.querySelector('path');
-    const beads = [...map.querySelectorAll('.bead')];
-    const len = path.getTotalLength();
-    /* the path starts off to the left, behind the side menu; beads go on the stretch beside the doors (x >= 150) */
-    const at = (x) => { let lo = 0, hi = len; while (hi - lo > 1) { const mid = (lo + hi) / 2; if (path.getPointAtLength(mid).x < x) lo = mid; else hi = mid; } return hi; };
-    const from = at(150), to = at(850);
-    beads.forEach((b, n) => {
-      const p = path.getPointAtLength(from + (to - from) * (n + 1) / (beads.length + 1));
-      b.setAttribute('cx', p.x); b.setAttribute('cy', p.y);
-    });
-    if (!reduce) {
-      const start = dotIn(path, 3400 * len / 1580);
-      const mo = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
-        start();
-        beads.forEach((b, n) => b.animate(
-          [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }],
-          { duration: 700, delay: 1400 + n * 520, fill: 'forwards', easing: 'ease-out' }));
-        mo.disconnect();
-      }, { threshold: 0.3 });
-      mo.observe(map.parentElement);
-    } else beads.forEach((b) => { b.style.opacity = 1; });
+  if (map && !reduce) {
+    const path = map.querySelector('path'), len = path.getTotalLength();
+    const start = dotIn(path, 3400 * len / 1580);
+    const mo = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; start(); mo.disconnect(); }, { threshold: 0.3 });
+    mo.observe(map.parentElement);
   }
 
+  /* Dotted frame around the About portrait (phones): the rectangle is fitted to the photo's size and corners */
+  document.querySelectorAll('.portrait__dots').forEach((svg) => {
+    const rect = svg.querySelector('rect');
+    const fit = () => { const b = svg.getBoundingClientRect(); if (!b.width) return; const r = parseFloat(getComputedStyle(svg.parentElement).borderTopLeftRadius) || 0;
+      svg.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`); Object.entries({ x: 0.5, y: 0.5, width: b.width - 1, height: b.height - 1, rx: r + 7 }).forEach(([k, v]) => rect.setAttribute(k, v));
+      /* measure the outline in whole 10px dot-and-gap steps, so the drifting dots meet seamlessly where the outline starts and ends (top left) */
+      rect.removeAttribute('pathLength'); rect.setAttribute('pathLength', Math.max(10, Math.round(rect.getTotalLength() / 10) * 10)); };
+    fit(); new ResizeObserver(fit).observe(svg.parentElement);
+  });
+
+  /* Dotted lines across the top of the chapter and About pages: sized to the page, then dotted in */
+  const pageLines = [...document.querySelectorAll('.page-line')];
+  const placePageLines = () => pageLines.forEach((svg) => {
+    if (matchMedia('(max-width: 680px)').matches) { svg.classList.remove('is-placed'); return; }
+    if (svg.classList.contains('page-line--corner')) { svg.classList.add('is-placed'); return; }
+    const anchor = document.querySelector(svg.dataset.anchor), shell = svg.parentElement;
+    if (!anchor) { svg.classList.remove('is-placed'); return; }
+    const a = anchor.getBoundingClientRect(), s = shell.getBoundingClientRect(), edge = svg.dataset.edge === 'top' ? a.top : a.bottom;
+    svg.style.height = `${Math.max(200, (edge - s.top) * parseFloat(svg.dataset.ratio))}px`; svg.classList.add('is-placed');
+  });
+  placePageLines(); addEventListener('resize', placePageLines); addEventListener('load', placePageLines);
+  if (!reduce) pageLines.forEach((svg) => svg.querySelectorAll('path').forEach((p, n) => dotIn(p, svg.classList.contains('page-line--corner') ? Math.min(6000, Math.max(1800, p.getTotalLength() * 2.2)) : (n ? 1800 : 3200), n ? 600 : 0)()));
+
   /* Pool map on the home page, in the same style as the doors path: the dotted outline and the cut
-     lines dot in, then the red centre dot pops in. */
+     lines dot in. The watercolour dot beside the intro line (location A) then hops down and lands as
+     the diagram's red centre (location B); without that dot, the centre simply pops in. */
   const pools = document.querySelector('.pools__map');
+  const wcDot = document.querySelector('.wc-dot');
+  const emberEl = pools && pools.querySelector('.pools__ember');
+  /* the painted dot is 4x the diagram's red centre at every screen width */
+  const sizeDot = () => { if (!wcDot || !emberEl) return; const w = emberEl.getBoundingClientRect().width; if (w) wcDot.style.setProperty('--dot', `${w * 4}px`); };
+  sizeDot(); addEventListener('resize', sizeDot);
+  const hop = (from, to) => new Promise((done) => {
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    const fly = document.createElement('div'); fly.className = 'wc-dot-fly'; fly.setAttribute('aria-hidden', 'true');
+    fly.innerHTML = from.innerHTML.replace(/<defs>[\s\S]*<\/defs>/, ''); /* reuses the page's paint filter */
+    Object.assign(fly.style, { left: `${a.left + scrollX}px`, top: `${a.top + scrollY}px`, width: `${a.width}px`, height: `${a.height}px` });
+    document.body.append(fly);
+    from.style.opacity = 0;
+    const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+    const end = b.width / (a.width / 1.5); /* the painted disc is 2/3 of the dot's box */
+    const hops = 4, rise = Math.min(90, Math.hypot(dx, dy) * 0.18), N = 64, frames = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, along = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      const phase = (t * hops) % 1, up = i === N ? 0 : Math.sin(Math.PI * phase) * rise * (1 - 0.55 * t);
+      const s = 1 + (end - 1) * t ** 1.4, land = i < N && (phase < 0.07 || phase > 0.93);
+      frames.push({ transform: `translate(${dx * along}px, ${dy * along - up}px) scale(${s * (land ? 1.08 : 1)}, ${s * (land ? 0.88 : 1)})` });
+    }
+    fly.animate(frames, { duration: 2300, easing: 'linear', fill: 'forwards' }).finished.then(() => { fly.remove(); done(); });
+  });
+  /* Smooth dotted line behind the three Selected work cards: sits over the card images' band,
+     only when the three cards share a row (hidden on phones, like the doors line). */
+  const workSvg = document.querySelector('.work-path');
+  const workLine = workSvg && workSvg.querySelector('path');
+  const placeWork = () => {
+    if (!workSvg) return;
+    const imgs = [...workSvg.parentElement.querySelectorAll(':scope > .card:not(.card--wide) .card__img')].slice(0, 3);
+    const r = imgs.map((i) => i.getBoundingClientRect());
+    if (imgs.length < 3 || matchMedia('(max-width: 680px)').matches || Math.abs(r[0].top - r[2].top) > 4) { workSvg.classList.remove('is-placed'); return; }
+    const p = workSvg.parentElement.getBoundingClientRect(), h = r[0].height;
+    Object.assign(workSvg.style, { left: `${r[0].left - p.left}px`, top: `${r[0].top - p.top - 0.21 * h}px`, width: `${r[2].right - r[0].left}px`, height: `${1.21 * h}px` });
+    workSvg.classList.add('is-placed');
+  };
+  placeWork(); addEventListener('resize', placeWork); addEventListener('load', placeWork);
+  if (workLine && !reduce) {
+    const go = dotIn(workLine, 3200);
+    const wo = new IntersectionObserver(([e]) => { if (e.isIntersecting) { go(); wo.disconnect(); } }, { threshold: 0.25 });
+    wo.observe(workSvg.parentElement);
+  }
+
+  /* A red dot that glides along a dotted line at a steady pace, behind the section's content, and
+     loops. It starts once the section reaches the middle of the screen, and pauses while off screen. */
+  const rideLine = (path, host, { from = -20, to = 1150, speed = 135, rest = 1.2, whole = false } = {}) => {
+    if (!path || !host || reduce) return;
+    const dot = document.createElement('span'); dot.className = 'line-rider'; dot.setAttribute('aria-hidden', 'true'); host.append(dot);
+    let table = null, total = 0, started = false, visible = false, raf = 0, last = 0, elapsed = 0;
+    const lenAtX = (x) => { let lo = 0, hi = path.getTotalLength(); while (hi - lo > 1) { const mid = (lo + hi) / 2; if (path.getPointAtLength(mid).x < x) lo = mid; else hi = mid; } return hi; };
+    /* distances measured on screen, so the speed is the same everywhere along the line */
+    const build = () => {
+      if (path.ownerSVGElement.getBoundingClientRect().width === 0) { table = null; return; }
+      const l0 = whole ? 0 : lenAtX(from), l1 = whole ? path.getTotalLength() : lenAtX(to), m = path.getScreenCTM(), h = host.getBoundingClientRect(), pts = []; let acc = 0, px = 0, py = 0;
+      for (let i = 0; i <= 400; i++) { const q = path.getPointAtLength(l0 + (l1 - l0) * i / 400); const x = m.a * q.x + m.c * q.y + m.e - h.left, y = m.b * q.x + m.d * q.y + m.f - h.top; if (i) acc += Math.hypot(x - px, y - py); pts.push([x, y, acc]); px = x; py = y; }
+      table = pts; total = acc;
+    };
+    const posAt = (d) => { let lo = 0, hi = table.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (table[mid][2] < d) lo = mid; else hi = mid; } const [x0, y0, a0] = table[lo], [x1, y1, a1] = table[hi], k = a1 > a0 ? (d - a0) / (a1 - a0) : 0; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]; };
+    const frame = (now) => {
+      raf = 0;
+      if (!started || !visible) { last = 0; return; }
+      if (!table) build();
+      if (table) {
+        elapsed += last ? Math.min(0.25, (now - last) / 1000) : 0;
+        const run = total / speed, t = elapsed % (run + rest);
+        if (t > run) dot.style.opacity = 0;
+        else { const [x, y] = posAt(t * speed); dot.style.opacity = Math.min(1, t / 0.6); dot.style.transform = `translate(${x}px, ${y}px)`; }
+      }
+      last = now; raf = requestAnimationFrame(frame);
+    };
+    const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) { started = true; wake(); } }, { rootMargin: '0px 0px -50% 0px' }).observe(host);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }).observe(host);
+    new ResizeObserver(() => { table = null; }).observe(host);
+  };
+  rideLine(document.querySelector('.map-path .map-path__line'), document.querySelector('.doors'));
+  rideLine(workLine, workSvg && workSvg.parentElement);
+  document.querySelectorAll('.page-line .is-ridden').forEach((p) => rideLine(p, p.ownerSVGElement.parentElement, p.ownerSVGElement.classList.contains('page-line--corner') ? { whole: true } : { from: 0, to: 1000 }));
+
   if (pools && !reduce) {
     const cuts = [...pools.querySelectorAll('.pools__cuts path')];
-    const ember = pools.querySelector('.pools__ember');
+    const ember = emberEl;
     const starts = cuts.map((p, n) => dotIn(p, n === 0 ? 2600 : 600, n === 0 ? 0 : 900 + n * 160));
     if (ember) ember.style.opacity = 0;
     const po = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       starts.forEach((go) => go());
-      if (ember) ember.animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }],
+      if (ember && wcDot) {
+        setTimeout(() => hop(wcDot, ember).then(() => {
+          ember.style.opacity = 1;
+          ember.animate([{ transform: 'scale(1.25, .8)' }, { transform: 'scale(.92, 1.08)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+        }), 700);
+      } else if (ember) ember.animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }],
         { duration: 700, delay: 900 + cuts.length * 160 + 300, fill: 'forwards', easing: 'ease-out' });
       po.disconnect();
     }, { threshold: 0.3 });
