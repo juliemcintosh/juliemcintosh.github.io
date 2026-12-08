@@ -318,11 +318,10 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
    colour as it crosses the edge. The fourth, outer ring was added 12-01. */
 .quote-panel__rings { position: absolute; right: calc(-110px * var(--z)); top: 50%; translate: 0 -50%; width: calc(440px * var(--z)); height: calc(440px * var(--z)); overflow: visible; pointer-events: none; }
 .quote-panel__rings circle { fill: none; stroke-width: 1.5; stroke-dasharray: 3 7; transform-origin: center; animation: spin 80s linear infinite; }
-.qp-rings--in { stroke: var(--green-deep); opacity: .95; } /* the darker Lincoln green inside the box, plum outside: two clear palette colours (12-01) */
-.qp-rings--out { stroke: var(--plum); opacity: .85; }
-.quote-panel__rings circle:nth-child(1) { animation-direction: reverse; animation-duration: 100s; }
-.quote-panel__rings circle:nth-child(3) { animation-direction: reverse; animation-duration: 60s; }
-.quote-panel__rings circle:nth-child(4) { animation-duration: 45s; }
+.qp-rings--in { stroke: var(--muted); opacity: .5; } /* light, grey-toned inside the box (her request, 12-01); plum outside it */
+.qp-rings--out { stroke: var(--plum); opacity: .85; } /* back to the plum of the other home dotted lines (her request, 12-08; red tried 12-01) */
+.quote-panel__rings circle:nth-child(2) { animation-direction: reverse; animation-duration: 60s; }
+.quote-panel__rings circle:nth-child(3) { animation-duration: 45s; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Bead divider */
@@ -765,7 +764,7 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
   .reel { aspect-ratio: 4 / 5; }
   .reel__dots { display: none; }
   .timeline li { grid-template-columns: 1fr; gap: 2px; }
-  .qp-rings--in { opacity: .25; } /* on phones only the part inside the box fades (it sits behind the quote); the plum outside stays */
+  .qp-rings--in { opacity: .4; } /* on phones the light grey inside the box is a little softer (it sits behind the quote); the plum outside stays */
   .next { grid-template-columns: 1fr; }
 }
 

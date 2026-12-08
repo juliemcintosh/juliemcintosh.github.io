@@ -578,11 +578,13 @@
       const p = panel.getBoundingClientRect(); let s = svg.getBoundingClientRect(); if (!s.width) return;
       if (innerWidth > 680) {
         const k0 = s.width / 440, words = rectsIn(panel, p, 0), right = words.length ? Math.max(...words.map((b) => b.right)) : p.left;
-        const shift = Math.min(260 * k0 / (440 / 440), Math.max(0, right + 14 - (s.left + (220 - 202) * k0)));
+        const shift = Math.min(260 * k0 / (440 / 440), Math.max(0, right + 14 - (s.left + (220 - 160) * k0)));
         if (shift > 0) { svg.style.right = (parseFloat(getComputedStyle(svg).right) - shift) + 'px'; s = svg.getBoundingClientRect(); }
       }
-      const k = 440 / s.width, r = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0;
-      svg.querySelectorAll('.qp-box').forEach((b) => { b.setAttribute('x', (p.left - s.left) * k); b.setAttribute('y', (p.top - s.top) * k); b.setAttribute('width', p.width * k); b.setAttribute('height', p.height * k); b.setAttribute('rx', r * k); });
+      /* the box outline in the rings' own units, read from the drawing's real screen mapping (on phones the drawing
+         is narrower than it is tall, so its circles sit lower than a square would put them) */
+      const r = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0, m0 = svg.getScreenCTM(); if (!m0) return;
+      svg.querySelectorAll('.qp-box').forEach((b) => { b.setAttribute('x', (p.left - m0.e) / m0.a); b.setAttribute('y', (p.top - m0.f) / m0.d); b.setAttribute('width', p.width / m0.a); b.setAttribute('height', p.height / m0.d); b.setAttribute('rx', r / m0.a); });
       const pad = 8, near = rectsIn(document.querySelector('.main') || document.body, s, pad).concat([...document.querySelectorAll('.main .btn')].map((e) => e.getBoundingClientRect()));
       const inBox = (x, y) => { if (x < p.left || x > p.right || y < p.top || y > p.bottom) return false; const cx = Math.min(Math.max(x, p.left + r), p.right - r), cy = Math.min(Math.max(y, p.top + r), p.bottom - r); return Math.hypot(x - cx, y - cy) <= r; };
       const m = svg.getScreenCTM(); if (!m) return;
