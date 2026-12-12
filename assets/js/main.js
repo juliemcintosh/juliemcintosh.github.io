@@ -343,11 +343,12 @@
     mo.observe(map.parentElement);
   }
 
-  /* Dotted frame around the About portrait (phones): the rectangle is fitted to the photo's size and corners */
+  /* Dotted frame around the About portrait: the rectangle is fitted to the photo's size and corners */
   document.querySelectorAll('.portrait__dots').forEach((svg) => {
     const rect = svg.querySelector('rect');
     const fit = () => { const b = svg.getBoundingClientRect(); if (!b.width) return; const r = parseFloat(getComputedStyle(svg.parentElement).borderTopLeftRadius) || 0;
-      svg.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`); Object.entries({ x: 0.5, y: 0.5, width: b.width - 1, height: b.height - 1, rx: r + 7 }).forEach(([k, v]) => rect.setAttribute(k, v));
+      svg.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`); const o = -parseFloat(getComputedStyle(svg).left) || 7; /* the frame's gap outside the photo (7px, 10% less on wider screens) */
+      Object.entries({ x: 0.5, y: 0.5, width: b.width - 1, height: b.height - 1, rx: r + o }).forEach(([k, v]) => rect.setAttribute(k, v));
       /* measure the outline in whole 10px dot-and-gap steps, so the drifting dots meet seamlessly where the outline starts and ends (top left) */
       rect.removeAttribute('pathLength'); rect.setAttribute('pathLength', Math.max(10, Math.round(rect.getTotalLength() / 10) * 10)); };
     fit(); new ResizeObserver(fit).observe(svg.parentElement);

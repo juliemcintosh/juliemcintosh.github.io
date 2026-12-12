@@ -545,13 +545,14 @@ html.sketching body > :not(.sketch) { visibility: hidden; animation: sketch-fail
 .cv li { padding: calc(10px * var(--z)) 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 680px) { .cv { grid-template-columns: 1fr; } }
 .portrait { border-radius: var(--r-img-lg); overflow: hidden; position: sticky; top: calc(32px * var(--z)); }
-/* About portrait: no frame on larger screens; on phones, a frame in the site's dotted-line style (no red dot).
+/* About portrait: a frame in the site's dotted-line style on every screen (no red dot; phones only from 12-01, all screens from 12-12 at her request).
    The figure no longer clips, so the frame can sit just outside the photo; the photo keeps its rounded corners. */
 .about-grid--portrait .portrait { overflow: visible; }
 .about-grid--portrait .portrait img { border-radius: var(--r-img-lg); }
 .portrait__dots { display: none; position: absolute; left: calc(-7px * var(--z)); top: calc(-7px * var(--z)); width: calc(100% + calc(14px * var(--z))); max-width: none; height: calc(100% + calc(14px * var(--z))); pointer-events: none; overflow: visible; }
 .portrait__dots rect { fill: none; stroke: var(--plum); stroke-width: 1.5; stroke-dasharray: 3 7; opacity: .65; animation: dots-drift .533s linear infinite; }
-@media (max-width: 680px) { .about-grid--portrait .portrait { position: relative; } .about-grid--portrait .portrait__dots { display: block; } }
+.about-grid--portrait .portrait__dots { display: block; }
+@media (max-width: 960px) { .about-grid--portrait .portrait { position: relative; } }
 .portrait img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; }
 /* home "How I work": the speaking photo sits above the four strength cards */
 .how-photo { margin: 0 0 calc(14px * var(--z)); }
